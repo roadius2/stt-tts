@@ -6,7 +6,7 @@ A living reference for open-source and commercial text-to-speech (TTS) and speec
 
 - [telephony-voice-models.md](telephony-voice-models.md): streaming STT table, Deepgram benchmark, and top picks for Canadian English/French phone lines.
 - [winning-voice-models.md](winning-voice-models.md): general STT/TTS tracker.
-- [open-voice-models-ranked.md](open-voice-models-ranked.md): full ranked analysis with 0–100 suitability scores for 400 concurrent 8 kHz Canadian English/French phone lines. Coming soon.
+- [open-voice-models-ranked.md](open-voice-models-ranked.md): full ranked survey of 66 STT and 50 TTS entries, scored 0–100 for a 400-line, 8 kHz en-CA/fr-CA self-hosted telephony deployment, with commercial APIs included as marked references.
 
 ## Updates
 
