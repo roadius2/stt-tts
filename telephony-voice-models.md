@@ -4,7 +4,7 @@ A tracker of speech-to-text (STT) and text-to-speech (TTS) models for telephony 
 
 Figures come from the 2026-12-09 voice-model digest, the streaming STT research done the same day, the general tracker, and the linked model cards and READMEs. Memory figures marked "est." are computed from parameter counts, not measured.
 
-**Last updated: 2026-12-09**
+**Last updated: 2026-12-11**
 
 **Legend**
 - **Streaming**
@@ -102,3 +102,10 @@ The Coval latencies were measured on hosted endpoints, so compare them with each
 1. **Nemotron ~4 GB at batch 32** comes from the 2026-12-09 streaming research; not found on the model card when checked on 2026-12-09.
 2. **Parakeet Realtime EOU 120M**: the earlier research said "WER not published", but the model card has a benchmark table with 9.30% average WER at 160 ms streaming. The table uses the card's figure.
 3. **fish-speech Drama 3**: the README mentions streaming for long content, but the "~100 ms to first audio" figure is listed under the previous S2-Pro model.
+
+## 2026-12-11: Canadian French (Québécois) speech-to-text
+
+- **Whisper Large v3 and Large v3 Turbo.** OpenAI Whisper Large v3 scored 8.4% WER and Whisper Large v3 Turbo scored 8.2% WER on Quebec French speech recognition datasets (Bast and Charb dev/test sets), per an August 2026 arXiv study benchmarking multilingual models on Québec French.
+- **Québécois fine-tune.** A community fine-tune of Whisper Large v3 Turbo for Canadian French (Québécois) on Hugging Face, [ele-sage/whisper-large-v3-turbo-fr-quebecois](https://huggingface.co/ele-sage/whisper-large-v3-turbo-fr-quebecois), reaches 6.65% WER on its validation set; trained on formal political speech and crowdsourced data. The 6.65% WER is a validation-set figure, not directly comparable to the Bast/Charb numbers.
+- **Parakeet TDT v3.** Stock NVIDIA Parakeet TDT v3 ranked last of 20 systems in a November 2026 French benchmark on real interview audio, and no Canadian French Parakeet fine-tune was found.
+- **Conclusion.** For Canadian French, use Whisper (ideally the Québécois fine-tune) rather than Parakeet, despite Parakeet's speed advantage.
