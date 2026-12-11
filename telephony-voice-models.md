@@ -118,3 +118,11 @@ The Coval latencies were measured on hosted endpoints, so compare them with each
 - **DTLN.** DTLN is a middle ground, with ONNX and TFLite export paths.
 - **MossFormer2.** MossFormer2 is an option for speech over room noise. It runs at about a fifth of real time and is about 400 MB.
 - **Recommendation.** Start with RNNoise for the live path, layer DeepFilterNet3 on the recorded side, and measure whether Parakeet's error rate actually drops.
+
+## 2026-12-11: DeepFilterNet 3 CPU and deployment notes
+
+- **Performance.** The real-time factor is about 0.034, so one core handles about 29x real time. For headroom, plan on about 20 streams per core. The GRU hidden state must persist per stream. That only needs a cheap per-call state object. The model has about 2.1 to 2.3 million parameters, with a few hundred MB for weights and buffers.
+- **Hardware.** Single-core clock speed matters most for the streaming path, because the GRU state stays hot on one core. Apple M4 does a frame in 0.27 ms, using under 3% of one core. Intel i7-10750H took 0.72 ms per frame on average. An i7-13700T cleaned a minute of audio in about 5 seconds, roughly 12x real time. Apple Silicon MLX and Core ML ports push the work to the GPU or the Neural Engine. M5 Pro reached RTF 0.028 on the GPU versus 0.036 on the CPU. The Core ML build runs the neural net on the Apple Neural Engine and the DSP on the CPU. For server boxes, the sweet spot is a high-clock Zen 5 or Zen 6 EPYC, or a recent Intel Xeon, with strong single-core throughput. More cores just pack in more parallel streams.
+- **Integration.** It sits as preprocessing before Parakeet: it takes a 48 kHz stream and outputs clean 16 kHz mono. In pipecat it's a drop-in frame processor between audio input and the NeMo STT service. A Rust library and a prebuilt deep-filter binary are available to avoid Python overhead.
+- **WER findings.** In a study on non-speech noise, ASR WER dropped from 16.7% to 12.7%, a 24% relative improvement. On background-speaker cross-talk, Parakeet v2 alone hit 23% WER. DeepFilterNet 3 only halved background-voice words (548 to 282) while doubling main-speaker deletions (88 to 184).
+- **Takeaway.** For ambient noise, DeepFilterNet 3 plus Parakeet is a strong combo. For cross-talk, use a target-speaker extractor such as VoxLock instead.
