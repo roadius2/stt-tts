@@ -109,3 +109,12 @@ The Coval latencies were measured on hosted endpoints, so compare them with each
 - **Québécois fine-tune.** A community fine-tune of Whisper Large v3 Turbo for Canadian French (Québécois) on Hugging Face, [ele-sage/whisper-large-v3-turbo-fr-quebecois](https://huggingface.co/ele-sage/whisper-large-v3-turbo-fr-quebecois), reaches 6.65% WER on its validation set; trained on formal political speech and crowdsourced data. The 6.65% WER is a validation-set figure, not directly comparable to the Bast/Charb numbers.
 - **Parakeet TDT v3.** Stock NVIDIA Parakeet TDT v3 ranked last of 20 systems in a November 2026 French benchmark on real interview audio, and no Canadian French Parakeet fine-tune was found.
 - **Conclusion.** For Canadian French, use Whisper (ideally the Québécois fine-tune) rather than Parakeet, despite Parakeet's speed advantage.
+
+## 2026-12-11: Local speech enhancement / noise suppression models for Parakeet pipelines
+
+- **DeepFilterNet3.** DeepFilterNet3 is the quality pick for full-band 48 kHz noise suppression. It has about 40 ms latency and runs at roughly a fifth of real time on one CPU core. It handles non-stationary noise, such as voices and clatter, best. It scored 3.05 PESQ on an 824-clip benchmark, versus 2.46 for the best RNNoise build.
+- **DeepFilterNet3 caveat.** One analysis found DeepFilterNet can raise WER by about 20% with Whisper because it smears speech. A/B test it against raw Parakeet on Canadian English telephony audio before committing. It requires 48 kHz input, and its GRU state must persist across chunks.
+- **RNNoise.** RNNoise is the lightweight live-path option. It's 85 KB, has about 10 ms latency and runs on a Raspberry Pi. It's excellent on steady noise such as fans and AC, but only moderate on complex or moving noise. It can drop clean-speech quality from 4.64 to about 3.9 PESQ on some clips. It's already one line to enable in pipecat (RTF 0.027).
+- **DTLN.** DTLN is a middle ground, with ONNX and TFLite export paths.
+- **MossFormer2.** MossFormer2 is an option for speech over room noise. It runs at about a fifth of real time and is about 400 MB.
+- **Recommendation.** Start with RNNoise for the live path, layer DeepFilterNet3 on the recorded side, and measure whether Parakeet's error rate actually drops.
