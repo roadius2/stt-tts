@@ -4,7 +4,7 @@ A tracker of speech-to-text (STT) and text-to-speech (TTS) models for telephony 
 
 Figures come from the 2026-12-09 voice-model digest, the streaming STT research done the same day, the general tracker, and the linked model cards and READMEs. Memory figures marked "est." are computed from parameter counts, not measured.
 
-**Last updated: 2026-12-11**
+**Last updated: 2026-12-30**
 
 **Legend**
 - **Streaming**
@@ -126,3 +126,34 @@ The Coval latencies were measured on hosted endpoints, so compare them with each
 - **Integration.** It sits as preprocessing before Parakeet: it takes a 48 kHz stream and outputs clean 16 kHz mono. In pipecat it's a drop-in frame processor between audio input and the NeMo STT service. A Rust library and a prebuilt deep-filter binary are available to avoid Python overhead.
 - **WER findings.** In a study on non-speech noise, ASR WER dropped from 16.7% to 12.7%, a 24% relative improvement. On background-speaker cross-talk, Parakeet v2 alone hit 23% WER. DeepFilterNet 3 only halved background-voice words (548 to 282) while doubling main-speaker deletions (88 to 184).
 - **Takeaway.** For ambient noise, DeepFilterNet 3 plus Parakeet is a strong combo. For cross-talk, use a target-speaker extractor such as VoxLock instead.
+
+## 2026-12-30: MiniCPM-o 5.5 — full-duplex omni-modal agent model
+
+[MiniCPM-o 5.5](https://huggingface.co/openbmb/MiniCPM-o-5_5) is an end-to-end speech-to-speech omni-modal model from OpenBMB, designed for real-time full-duplex conversational agents (not a pure transcriber). It can see, listen, and speak simultaneously while reasoning and calling tools.
+
+- **Architecture.** 35B-A3B MoE (35B total parameters, ~3B active per forward pass). Components: SigLIP ViT visual encoder, Whisper Medium audio encoder, Qwen3-8B-class LLM backbone, speech token decoder (~0.3B), and a streaming flow-matching decoder for waveforms. The model is end-to-end trainable, not a cascade.
+- **Modalities.** Video and audio input → text, speech, and tool calls output. It continuously perceives live streams while generating speech responses.
+- **Full-duplex and streaming.** Native full-duplex via the Omni-Flow framework, which uses time-division multiplexing with 1-second streaming chunks. The model can speak, listen, and act in parallel, with built-in support for interruption/barge-in. It can also initiate proactive responses without an explicit user trigger.
+- **Latency.** P95 frame-level decision latency reduced from 2.28 s to 0.88 s with Lookahead Expert Scheduling 2.0 (LES 2.0). No sub-500 ms first-token latency figure is published for the speech path.
+- **Languages.** Chinese and English are explicitly supported, with reference audio files for both. **French is not listed.** The model card and technical report do not mention French or Canadian locales.
+- **ASR benchmarks (from the MiniCPM-o 4.5 tech report, arXiv:2604.27393).** LibriSpeech test-clean 1.4% WER, test-other 2.8% WER; GigaSpeech 8.5% WER; VoxPopuli V1-En 6.2% WER; AISHELL-1 0.9% CER, AISHELL-2 2.5% CER. These are turn-based simplex numbers, not full-duplex streaming.
+- **TTS benchmarks (MiniCPM-o 4.5).** SeedTTS Test-ZH 0.86% CER / 74.5 SIM-o; SeedTTS Test-EN 2.38% WER / 64.9 SIM-o; LongTTS EN 3.37% WER, ZH 6.58% CER; Expresso 29.8, ESD 82.1 (emotion/style control).
+- **Full-duplex benchmarks (MiniCPM-o 5.5).** Omni-StreamingEval 76.6; FDB v1.5 86.4; FDB v3 60.0. Outperforms Doubao-Seed-Realtime-1.0 (61.5), GPT-Live-1 (80.1), and Gemini 4 Live (59.0) on full-duplex interaction metrics.
+- **Hardware and deployment.** BF16 weights require ~42 GB VRAM. With INT4 quantization and LES 2.0 optimizations, memory drops to 7.58 GiB (demonstrated on M4 iPad). Quantized formats: GGUF, GPTQ, AWQ. Inference frameworks: llama.cpp-omni, vLLM-Omni, SGLang-Omni, plus Transformers. Hardware adaptations exist for Huawei Ascend, Intel, and MetaX. llama.cpp-omni INT4 on RTX 4090: RTF 0.21, 11 GB memory.
+- **Voice cloning.** Yes, via reference audio in the system prompt (`tts_prompt_audio`).
+- **Audio format.** 16 kHz mono input (must upsample from 8 kHz telephony); 24 kHz output (must downsample to 8 kHz μ-law).
+- **License.** Apache-2.0 for code and weights. Commercial use is allowed.
+- **Links.** [Hugging Face openbmb/MiniCPM-o-5_5](https://huggingface.co/openbmb/MiniCPM-o-5_5) · [GitHub OpenBMB/MiniCPM-o](https://github.com/OpenBMB/MiniCPM-o) · [Tech report (MiniCPM-o 4.5) arXiv:2604.27393](https://arxiv.org/abs/2604.27393)
+
+**Fit assessment for 400-line Canadian telephony (en-CA/fr-CA, 8 kHz, commercial, self-hosted):**
+
+MiniCPM-o 5.5 is **not a good fit** for the target deployment:
+
+1. **No French support.** The model is Chinese/English only. French (and especially Canadian French) is a hard requirement that is not met.
+2. **High latency for telephony.** P95 decision latency of 0.88 s is above the sub-500 ms target typical for phone agents. Turn-taking may feel sluggish compared to dedicated streaming STT models.
+3. **Concurrency scaling is unclear.** No published figures for 400 concurrent streams. The 35B total parameter count (even with ~3B active) and the need for a speech decoder per session make high concurrency on a Mac Mini M5 Pro unlikely without aggressive quantization and batching.
+4. **It is an agent, not a transcriber.** MiniCPM-o 5.5 is designed as an end-to-end conversational agent that reasons and speaks, not as a drop-in STT for a cascade pipeline. Integrating it into a traditional STT → LLM → TTS telephony stack would require significant rearchitecting.
+
+The full-duplex and tool-calling capabilities are interesting for future voice-agent architectures, and the Apache-2.0 license is favorable. If French support and sub-second latency are added in a future release, it could become a compelling option for end-to-end agents that bypass the cascade entirely. For now, it does not meet the Canadian bilingual requirement.
+
+*Added 2026-12-30*
