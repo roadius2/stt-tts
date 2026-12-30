@@ -2445,7 +2445,7 @@ Supporting work:
 
 **Excluded by design**
 - **Kyutai Moshi**: a full-duplex speech-to-speech model, not a transcriber. NVIDIA PersonaPlex / Nemotron VoiceChat, Qwen3-Omni and Step-Audio 2 are the same category. They are worth a separate evaluation, but not here.
-- **MiniCPM-o 5.5** (OpenBMB, 2026-12): a 35B-A3B MoE full-duplex omni-modal agent model (speech+vision in, speech+text+tool calls out). Native full-duplex with 0.88 s P95 latency, Apache-2.0, llama.cpp support. Chinese and English only—no French. See [telephony-voice-models.md § 2026-12-30](telephony-voice-models.md#2026-12-30-minicpm-o-55--full-duplex-omni-modal-agent-model) for details.
+- **MiniCPM-o 5.5** (OpenBMB, 2026-12): a 35B-A3B MoE full-duplex omni-modal agent model (speech+vision in, speech+text+tool calls out). Native full-duplex with 0.88 s P95 latency, Apache-2.0, llama.cpp support. Examples ship Chinese and English only; no stated French support. See [telephony-voice-models.md § 2026-12-30](telephony-voice-models.md#2026-12-30-minicpm-o-55--full-duplex-omni-modal-agent-model) for details.
 - **Breeze-ASR-25**: a Taiwanese Mandarin ASR model.
 - **Mimi-based models**: Kyutai's Mimi codec underlies Pocket TTS, Kyutai STT/TTS, Phonon and Moshi, so they are covered individually rather than as a category.
 
